@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ポケモン歴代ソフト抽選ルーレット（赤緑〜BW2）</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.12);
+      --accent: #ef4444;
+      --accent-2: #facc15;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.8vw, 2rem);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pokeball {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(to bottom, #ef4444 0 46%, #0f172a 46% 54%, #f8fafc 54% 100%);
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.25);
+      position: relative;
+      flex-shrink: 0;
+    }
+    .pokeball::after {
+      content: "";
+      position: absolute;
+      inset: 50%;
+      width: 10px;
+      height: 10px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2px solid #0f172a;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 14px;
+      transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: #334155;
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .roulette-card {
+      background: linear-gradient(145deg, rgba(30,41,59,0.95), rgba(15,23,42,0.98));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: rgba(255,255,255,0.12);
+      margin-bottom: 12px;
+    }
+
+    .slot-title {
+      font-size: clamp(1.7rem, 5vw, 3.1rem);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      margin: 6px 0 10px;
+      min-height: 1.3em;
+      text-shadow: 0 4px 20px rgba(0,0,0,0.45);
+    }
+
+    .slot-meta {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 22px;
+      min-height: 1.4em;
+    }
+
+    .spin-btn {
+      font-size: 1.2rem;
+      font-weight: 800;
+      padding: 15px 38px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #fff;
+      box-shadow: 0 10px 28px rgba(239, 68, 68, 0.45);
+    }
+
+    .spin-btn:hover:not(:disabled) {
+      background: linear-gradient(135deg, #f87171, #ef4444);
+    }
+
+    .spin-sub {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 18px;
+      margin-top: 22px;
+    }
+
+    @media (max-width: 860px) {
+      .grid-layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .panel h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      background: var(--panel-2);
+    }
+
+    .gen-group {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 12px;
+    }
+
+    .gen-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .games-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .game-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .game-chip input { accent-color: #ef4444; cursor: pointer; }
+    .game-chip.active { border-color: rgba(255,255,255,0.45); background: #273549; }
+    .game-chip.picked { outline: 2px solid var(--accent-2); }
+
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.88rem;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: #0f172a;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 22px;
+      padding: 26px 22px;
+      text-align: center;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.65);
+    }
+
+    .modal-banner {
+      border-radius: 14px;
+      padding: 18px 14px;
+      color: #fff;
+      margin-bottom: 16px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.45);
+    }
+
+    .modal-banner h3 { margin: 4px 0 0; font-size: 1.75rem; }
+
+    .modal-specs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+      text-align: left;
+      font-size: 0.86rem;
+    }
+
+    .spec-box {
+      background: var(--panel);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .spec-label { color: var(--muted); font-size: 0.75rem; }
+
+    .modal-memo {
+      background: rgba(255,255,255,0.05);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      margin-bottom: 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      background: #ef4444;
+      border-color: #ef4444;
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .confetti {
+      position: fixed;
+      top: -12px;
+      width: 10px;
+      height: 16px;
+      border-radius: 2px;
+      z-index: 90;
+      pointer-events: none;
+      animation: fall var(--dur, 1.8s) linear forwards;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(720deg);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1><span class="pokeball" aria-hidden="true"></span>ポケモン歴代ソフト抽選ルーレット</h1>
+      <div class="header-actions">
+        <button id="copyUrlBtn" type="button">URLをコピー</button>
+        <button id="soundBtn" type="button">音：ON</button>
+      </div>
+    </header>
+
+    <section class="roulette-card" id="rouletteCard">
+      <div class="stage-badge" id="stageBadge">第1世代〜第5世代（全21本）</div>
+      <div class="slot-title" id="slotTitle">次にプレイする1本を抽選！</div>
+      <div class="slot-meta" id="slotMeta">下のフィルターで対象を絞ることもできます</div>
+      <button class="spin-btn" id="spinBtn" type="button">抽選スタート</button>
+      <div class="spin-sub" id="poolCountText">抽選対象：21 / 21 タイトル</div>
+    </section>
+
+    <div class="grid-layout">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>抽選対象フィルター</h2>
+          <div style="display:flex;gap:6px;">
+            <button id="selectAllBtn" class="preset-btn" type="button">全選択</button>
+            <button id="clearAllBtn" class="preset-btn" type="button">全解除</button>
+          </div>
+        </div>
+        <div class="presets">
+          <button class="preset-btn" data-preset="minor_remake" type="button">マイナーチェンジ・リメイク等のみ</button>
+          <button class="preset-btn" data-preset="one_per_pair" type="button">各バージョンの代表1本ずつ</button>
+          <button class="preset-btn" data-preset="gen1_3" type="button">GB/GBA世代（赤緑〜エメラルド）</button>
+          <button class="preset-btn" data-preset="ds_era" type="button">DS世代（DPt〜BW2）</button>
+        </div>
+        <div id="filterGroups"></div>
+      </section>
+
+      <aside class="panel">
+        <div class="panel-header">
+          <h2>抽選履歴（直近30件）</h2>
+          <button id="clearHistoryBtn" class="preset-btn" type="button">履歴リセット</button>
+        </div>
+        <ul class="history-list" id="historyList"></ul>
+      </aside>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-banner" id="modalBanner">
+        <div style="font-size:0.82rem;font-weight:700;">次にプレイするのはコレ！</div>
+        <h3 id="modalTitle">タイトル</h3>
+      </div>
+      <div class="modal-specs">
+        <div class="spec-box"><div class="spec-label">世代 / ハード</div><div id="modalPlatform">-</div></div>
+        <div class="spec-box"><div class="spec-label">発売年（日本）</div><div id="modalYear">-</div></div>
+        <div class="spec-box"><div class="spec-label">冒険の舞台</div><div id="modalRegion">-</div></div>
+        <div class="spec-box"><div class="spec-label">パッケージ</div><div id="modalMascot">-</div></div>
+      </div>
+      <div class="modal-memo" id="modalMemo"></div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="shareGameBtn" type="button">結果を共有 / URLコピー</button>
+        <button id="spinAgainBtn" type="button">もう一度抽選</button>
+        <button id="closeModalBtn" type="button">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const GAMES = [
+      { id: "red", title: "ポケットモンスター 赤", gen: 1, platform: "ゲームボーイ", year: 1996, region: "カントー地方", mascot: "リザードン", color: "#dc2626", tag: "pair", memo: "原点の一本。ヒトカゲ・ロコン・アーボなど赤版ならではの出会いが魅力。" },
+      { id: "green", title: "ポケットモンスター 緑", gen: 1, platform: "ゲームボーイ", year: 1996, region: "カントー地方", mascot: "フシギバナ", color: "#16a34a", tag: "pair", memo: "初代もうひとつの原点。ナゾノクサ・マダツボミ・ガーディなどが登場。" },
+      { id: "blue", title: "ポケットモンスター 青", gen: 1, platform: "ゲームボーイ", year: 1999, region: "カントー地方", mascot: "カメックス", color: "#2563eb", tag: "pair", memo: "グラフィックやドット絵が刷新された第1世代の拡張版。" },
+      { id: "pikachu", title: "ポケットモンスター ピカチュウ", gen: 1, platform: "ゲームボーイ", year: 1998, region: "カントー地方", mascot: "ピカチュウ", color: "#eab308", tag: "minor", memo: "ピカチュウが後ろをついてくる特別編。御三家3匹をすべて入手可能。" },
+
+      { id: "gold", title: "ポケットモンスター 金", gen: 2, platform: "ゲームボーイカラー", year: 1999, region: "ジョウト地方", mascot: "ホウオウ", color: "#ca8a04", tag: "pair", memo: "リアルタイム時計や2地方冒険を導入した金字塔。" },
+      { id: "silver", title: "ポケットモンスター 銀", gen: 2, platform: "ゲームボーイカラー", year: 1999, region: "ジョウト地方", mascot: "ルギア", color: "#64748b", tag: "pair", memo: "渦巻く島のルギアが象徴的。ロコンやデリバードなどが出現。" },
+      { id: "crystal", title: "ポケットモンスター クリスタル", gen: 2, platform: "ゲームボーイカラー", year: 2000, region: "ジョウト地方", mascot: "スイクン", color: "#06b6d4", tag: "minor", memo: "動くドット絵やスイクンイベント、バトルタワーを追加した完成版。" },
+
+      { id: "ruby", title: "ポケットモンスター ルビー", gen: 3, platform: "ゲームボーイアドバンス", year: 2002, region: "ホウエン地方", mascot: "グラードン", color: "#b91c1c", tag: "pair", memo: "マグマ団と対峙するホウエン旅。特性や性格が本格導入。" },
+      { id: "sapphire", title: "ポケットモンスター サファイア", gen: 3, platform: "ゲームボーイアドバンス", year: 2002, region: "ホウエン地方", mascot: "カイオーガ", color: "#1d4ed8", tag: "pair", memo: "アクア団と対峙するもう一方のホウエン旅。" },
+      { id: "emerald", title: "ポケットモンスター エメラルド", gen: 3, platform: "ゲームボーイアドバンス", year: 2004, region: "ホウエン地方", mascot: "レックウザ", color: "#059669", tag: "minor", memo: "両組織が激突するストーリーとバトルフロンティアが圧巻。" },
+      { id: "fr", title: "ファイアレッド", gen: 3, platform: "ゲームボーイアドバンス", year: 2004, region: "カントー地方", mascot: "リザードン", color: "#ea580c", tag: "remake", memo: "赤緑のリメイク。ナナシマ追加と現代的な育成環境が魅力。" },
+      { id: "lg", title: "リーフグリーン", gen: 3, platform: "ゲームボーイアドバンス", year: 2004, region: "カントー地方", mascot: "フシギバナ", color: "#22c55e", tag: "remake", memo: "緑版をベースにしたリメイク。落ち着いた色味と快適さが特徴。" },
+
+      { id: "diamond", title: "ポケットモンスター ダイヤモンド", gen: 4, platform: "ニンテンドーDS", year: 2006, region: "シンオウ地方", mascot: "ディアルガ", color: "#38bdf8", tag: "pair", memo: "時間を司るディアルガと出会うシンオウ冒険の幕開け。" },
+      { id: "pearl", title: "ポケットモンスター パール", gen: 4, platform: "ニンテンドーDS", year: 2006, region: "シンオウ地方", mascot: "パルキア", color: "#e879f9", tag: "pair", memo: "空間を司るパルキアが象徴。地下通路やコンテストも人気。" },
+      { id: "platinum", title: "ポケットモンスター プラチナ", gen: 4, platform: "ニンテンドーDS", year: 2008, region: "シンオウ地方", mascot: "ギラティナ", color: "#475569", tag: "minor", memo: "やぶれたせかいやテンポ改善が光るシンオウ決定版。" },
+      { id: "hg", title: "ハートゴールド", gen: 4, platform: "ニンテンドーDS", year: 2009, region: "ジョウト/カントー", mascot: "ホウオウ", color: "#d97706", tag: "remake", memo: "手持ち連れ歩きやポケウォーカーで愛される金銀リメイク。" },
+      { id: "ss", title: "ソウルシルバー", gen: 4, platform: "ニンテンドーDS", year: 2009, region: "ジョウト/カントー", mascot: "ルギア", color: "#4f46e5", tag: "remake", memo: "重厚な演出と手持ち連れ歩きの心地よさが魅力の銀リメイク。" },
+
+      { id: "black", title: "ポケットモンスター ブラック", gen: 5, platform: "ニンテンドーDS", year: 2010, region: "イッシュ地方", mascot: "レシラム", color: "#111827", tag: "pair", memo: "真実を求める物語。ブラックシティなど独自要素が光る。" },
+      { id: "white", title: "ポケットモンスター ホワイト", gen: 5, platform: "ニンテンドーDS", year: 2010, region: "イッシュ地方", mascot: "ゼクロム", color: "#6b7280", tag: "pair", memo: "理想を求める物語。ホワイトフォレストやアニメ調の街並みが特徴。" },
+      { id: "b2", title: "ブラック2", gen: 5, platform: "ニンテンドーDS", year: 2012, region: "イッシュ地方", mascot: "ブラックキュレム", color: "#1f2937", tag: "minor", memo: "2年後のイッシュを描く続編。PWTや豊富な序盤捕獲が魅力。" },
+      { id: "w2", title: "ホワイト2", gen: 5, platform: "ニンテンドーDS", year: 2012, region: "イッシュ地方", mascot: "ホワイトキュレム", color: "#9ca3af", tag: "minor", memo: "2年後のイッシュを描くもうひとつの続編。やり込み要素が充実。" }
+    ];
+
+    const GEN_NAMES = {
+      1: "第1世代（赤・緑・青・ピカチュウ）",
+      2: "第2世代（金・銀・クリスタル）",
+      3: "第3世代（RSE・FRLG）",
+      4: "第4世代（DPt・HGSS）",
+      5: "第5世代（BW・BW2）"
+    };
+
+    const STORAGE_KEYS = {
+      selected: "poke_roulette_selected_v1",
+      history: "poke_roulette_history_v1",
+      sound: "poke_roulette_sound_v1"
+    };
+
+    let selectedIds = new Set(loadJson(STORAGE_KEYS.selected, GAMES.map(g => g.id)));
+    let history = loadJson(STORAGE_KEYS.history, []);
+    let soundEnabled = loadJson(STORAGE_KEYS.sound, true);
+    let currentResult = null;
+    let isSpinning = false;
+    let audioCtx = null;
+
+    const el = {
+      filterGroups: document.getElementById("filterGroups"),
+      historyList: document.getElementById("historyList"),
+      slotTitle: document.getElementById("slotTitle"),
+      slotMeta: document.getElementById("slotMeta"),
+      stageBadge: document.getElementById("stageBadge"),
+      poolCountText: document.getElementById("poolCountText"),
+      rouletteCard: document.getElementById("rouletteCard"),
+      spinBtn: document.getElementById("spinBtn"),
+      soundBtn: document.getElementById("soundBtn"),
+      copyUrlBtn: document.getElementById("copyUrlBtn"),
+      resultModal: document.getElementById("resultModal"),
+      modalBanner: document.getElementById("modalBanner"),
+      modalTitle: document.getElementById("modalTitle"),
+      modalPlatform: document.getElementById("modalPlatform"),
+      modalYear: document.getElementById("modalYear"),
+      modalRegion: document.getElementById("modalRegion"),
+      modalMascot: document.getElementById("modalMascot"),
+      modalMemo: document.getElementById("modalMemo"),
+      shareGameBtn: document.getElementById("shareGameBtn"),
+      spinAgainBtn: document.getElementById("spinAgainBtn"),
+      closeModalBtn: document.getElementById("closeModalBtn"),
+      toast: document.getElementById("toast")
+    };
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {}
+    }
+
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.toast.classList.remove("show"), 2200);
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        return ok;
+      }
+    }
+
+    function playFanfare() {
+      if (!soundEnabled) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "square";
+          osc.frequency.value = freq;
+          const start = audioCtx.currentTime + i * 0.09;
+          gain.gain.setValueAtTime(0.06, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.24);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 0.25);
+        });
+      } catch {}
+    }
+
+    function spawnConfetti(color) {
+      const palette = [color, "#facc15", "#38bdf8", "#f472b6", "#34d399"];
+      for (let i = 0; i < 28; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti";
+        piece.style.left = Math.random() * 100 + "vw";
+        piece.style.background = palette[i % palette.length];
+        piece.style.setProperty("--dur", (1.3 + Math.random() * 1.2) + "s");
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 2600);
+      }
+    }
+
+    function renderFilters() {
+      el.filterGroups.innerHTML = "";
+      for (let gen = 1; gen <= 5; gen++) {
+        const genGames = GAMES.filter(g => g.gen === gen);
+        const group = document.createElement("div");
+        group.className = "gen-group";
+
+        const header = document.createElement("div");
+        header.className = "gen-header";
+        header.innerHTML = `<span>${GEN_NAMES[gen]}</span>`;
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "preset-btn";
+        const allChecked = genGames.every(g => selectedIds.has(g.id));
+        toggleBtn.textContent = allChecked ? "世代解除" : "世代全選択";
+        toggleBtn.addEventListener("click", () => {
+          if (genGames.every(g => selectedIds.has(g.id))) {
+            genGames.forEach(g => selectedIds.delete(g.id));
+          } else {
+            genGames.forEach(g => selectedIds.add(g.id));
+          }
+          syncState();
+        });
+        header.appendChild(toggleBtn);
+        group.appendChild(header);
+
+        const wrap = document.createElement("div");
+        wrap.className = "games-wrap";
+
+        genGames.forEach(game => {
+          const label = document.createElement("label");
+          label.className = "game-chip" + (selectedIds.has(game.id) ? " active" : "") + (currentResult?.id === game.id ? " picked" : "");
+
+          const input = document.createElement("input");
+          input.type = "checkbox";
+          input.checked = selectedIds.has(game.id);
+          input.addEventListener("change", () => {
+            if (input.checked) selectedIds.add(game.id);
+            else selectedIds.delete(game.id);
+            syncState();
+          });
+
+          const dot = document.createElement("span");
+          dot.className = "dot";
+          dot.style.background = game.color;
+
+          label.append(input, dot, document.createTextNode(game.title));
+          wrap.appendChild(label);
+        });
+
+        group.appendChild(wrap);
+        el.filterGroups.appendChild(group);
+      }
+    }
+
+    function renderHistory() {
+      if (!history.length) {
+        el.historyList.innerHTML = '<li style="color:var(--muted);font-size:0.88rem;">まだ抽選履歴はありません。</li>';
+        return;
+      }
+      el.historyList.innerHTML = history.map((item, idx) => `
+        <li class="history-item">
+          <div>
+            <span class="dot" style="background:${item.color}"></span>
+            <strong>${item.title}</strong>
+          </div>
+          <span style="color:var(--muted);font-size:0.78rem;">#${history.length - idx}</span>
+        </li>
+      `).join("");
+    }
+
+    function updatePoolMeta() {
+      const count = selectedIds.size;
+      el.poolCountText.textContent = `抽選対象：${count} / ${GAMES.length} タイトル`;
+      el.spinBtn.disabled = count === 0 || isSpinning;
+    }
+
+    function syncState() {
+      saveJson(STORAGE_KEYS.selected, [...selectedIds]);
+      saveJson(STORAGE_KEYS.history, history);
+      saveJson(STORAGE_KEYS.sound, soundEnabled);
+      el.soundBtn.textContent = soundEnabled ? "音：ON" : "音：OFF";
+      renderFilters();
+      renderHistory();
+      updatePoolMeta();
+    }
+
+    function openResultModal(game) {
+      currentResult = game;
+      el.modalBanner.style.background = `linear-gradient(135deg, ${game.color}, #0f172a)`;
+      el.modalTitle.textContent = game.title;
+      el.modalPlatform.textContent = `第${game.gen}世代 / ${game.platform}`;
+      el.modalYear.textContent = `${game.year}年`;
+      el.modalRegion.textContent = game.region;
+      el.modalMascot.textContent = game.mascot;
+      el.modalMemo.textContent = game.memo;
+      el.resultModal.classList.add("open");
+      renderFilters();
+    }
+
+    function spinRoulette() {
+      const pool = GAMES.filter(g => selectedIds.has(g.id));
+      if (!pool.length || isSpinning) return;
+
+      isSpinning = true;
+      updatePoolMeta();
+
+      const winner = pool[Math.floor(Math.random() * pool.length)];
+      const totalSteps = 26;
+      let step = 0;
+
+      const tick = () => {
+        const candidate = step === totalSteps ? winner : pool[Math.floor(Math.random() * pool.length)];
+        el.stageBadge.textContent = `第${candidate.gen}世代・${candidate.platform}`;
+        el.slotTitle.textContent = candidate.title;
+        el.slotMeta.textContent = `${candidate.region}（${candidate.year}年）`;
+        el.rouletteCard.style.borderColor = candidate.color;
+
+        if (step < totalSteps) {
+          step++;
+          const delay = 45 + Math.pow(step / totalSteps, 2.2) * 260;
+          setTimeout(tick, delay);
+        } else {
+          isSpinning = false;
+          currentResult = winner;
+          history = [{ id: winner.id, title: winner.title, color: winner.color, at: Date.now() }, ...history].slice(0, 30);
+          syncState();
+          playFanfare();
+          spawnConfetti(winner.color);
+          openResultModal(winner);
+        }
+      };
+
+      tick();
+    }
+
+    function applyPreset(preset) {
+      if (preset === "minor_remake") {
+        selectedIds = new Set(GAMES.filter(g => g.tag !== "pair").map(g => g.id));
+      } else if (preset === "one_per_pair") {
+        const picks = ["red", "gold", "emerald", "platinum", "b2"];
+        selectedIds = new Set(picks);
+      } else if (preset === "gen1_3") {
+        selectedIds = new Set(GAMES.filter(g => g.gen <= 3).map(g => g.id));
+      } else if (preset === "ds_era") {
+        selectedIds = new Set(GAMES.filter(g => g.gen >= 4).map(g => g.id));
+      }
+      syncState();
+      showToast("プリセットを適用しました");
+    }
+
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+    });
+
+    document.getElementById("selectAllBtn").addEventListener("click", () => {
+      selectedIds = new Set(GAMES.map(g => g.id));
+      syncState();
+    });
+
+    document.getElementById("clearAllBtn").addEventListener("click", () => {
+      selectedIds.clear();
+      syncState();
+    });
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      history = [];
+      syncState();
+      showToast("抽選履歴をリセットしました");
+    });
+
+    el.spinBtn.addEventListener("click", spinRoulette);
+    el.spinAgainBtn.addEventListener("click", () => {
+      el.resultModal.classList.remove("open");
+      spinRoulette();
+    });
+    el.closeModalBtn.addEventListener("click", () => el.resultModal.classList.remove("open"));
+    el.resultModal.addEventListener("click", e => {
+      if (e.target === el.resultModal) el.resultModal.classList.remove("open");
+    });
+
+    el.soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      syncState();
+    });
+
+    el.copyUrlBtn.addEventListener("click", async () => {
+      const cleanUrl = `${location.origin}${location.pathname}`;
+      const ok = await copyText(cleanUrl);
+      showToast(ok ? "URLをコピーしました！" : "コピーに失敗しました");
+    });
+
+    el.shareGameBtn.addEventListener("click", async () => {
+      if (!currentResult) return;
+      const url = new URL(location.href);
+      url.searchParams.set("game", currentResult.id);
+      history.replaceState?.(null, "", url.toString());
+      const ok = await copyText(url.toString());
+      showToast(ok ? `「${currentResult.title}」の共有URLをコピーしました！` : "コピーに失敗しました");
+    });
+
+    // 共有リンク（?game=id）で開いた場合の自動表示
+    const sharedId = new URLSearchParams(location.search).get("game");
+    syncState();
+    if (sharedId) {
+      const matched = GAMES.find(g => g.id === sharedId);
+      if (matched) {
+        el.stageBadge.textContent = `第${matched.gen}世代・${matched.platform}`;
+        el.slotTitle.textContent = matched.title;
+        el.slotMeta.textContent = `${matched.region}（${matched.year}年）`;
+        el.rouletteCard.style.borderColor = matched.color;
+        openResultModal(matched);
+      }
+    }
+  </script>
+</body>
+</html>
